@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="helloLightOrange" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFB163"/>
+      <stop offset="55%" stop-color="#FF9E44"/>
+      <stop offset="100%" stop-color="#F58D2E"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#helloLightOrange)"/>
+  <path
+    d="M164 144V368M348 144V368M164 256H348"
+    stroke="#FFFFFF"
+    stroke-width="60"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
