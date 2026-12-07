@@ -225,3 +225,40 @@
   background: linear-gradient(135deg, oklch(0.23 0.03 260) 0%, oklch(0.35 0.07 45) 100%);
   color: oklch(0.97 0.03 80);
 }
+
+/*
+ * External hosting badges and fixed bottom-corner overlays.
+ *
+ * Hosting providers (Netlify, Vercel, Render, Railway, Heroku, ...) inject a
+ * corner badge or iframe after the page loads, which would sit on top of the
+ * bottom navigation bar. These rules kill the known selectors before any
+ * script runs; the sweep in src/routes/__root.tsx catches the rest.
+ */
+.netlify-identity-widget,
+#netlify-identity-widget,
+[data-netlify-identity-widget],
+.netlify-badge,
+#netlify-badge,
+vercel-anonymous-user,
+#vercel-badge,
+[data-vercel-badge],
+.vercel-insights,
+.render-badge,
+#render-badge,
+.railway-badge,
+[data-railway-badge],
+.heroku-badge,
+#heroku-badge,
+[data-powered-by],
+[class*="powered-by"],
+[id*="powered-by"],
+iframe[src*="netlify"],
+iframe[src*="vercel"],
+iframe[src*="render.com"],
+iframe[src*="railway"],
+iframe[src*="heroku"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

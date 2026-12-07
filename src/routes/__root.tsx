@@ -122,11 +122,142 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// Removes third-party hosting badges (Netlify, Vercel, Render, Railway, Heroku, ...)
+// and any fixed bottom-corner overlay/iframe so nothing covers the bottom navigation.
+// Runs before first paint and keeps watching for late-injected elements.
+const BADGE_SWEEP = `
+(function () {
+  var SELECTORS = [
+    '#netlify-identity-widget',
+    '.netlify-identity-widget',
+    '[data-netlify-identity-widget]',
+    '#netlify-badge',
+    '.netlify-badge',
+    'vercel-anonymous-user',
+    '#vercel-badge',
+    '[data-vercel-badge]',
+    '.vercel-insights',
+    '#render-badge',
+    '.render-badge',
+    '.railway-badge',
+    '[data-railway-badge]',
+    '#heroku-badge',
+    '.heroku-badge',
+    '[data-powered-by]',
+    '[class*="powered-by"]',
+    '[id*="powered-by"]',
+    'iframe[src*="netlify"]',
+    'iframe[src*="vercel"]',
+    'iframe[src*="render.com"]',
+    'iframe[src*="railway"]',
+    'iframe[src*="heroku"]'
+  ].join(',');
+
+  var PROTECTED = 'nav[aria-label="Main navigation"], [data-hello-chrome]';
+
+  function hide(el) {
+    if (!el || el.nodeType !== 1 || el.__helloBadgeHidden) return;
+    el.__helloBadgeHidden = true;
+    el.style.setProperty('display', 'none', 'important');
+    el.style.setProperty('visibility', 'hidden', 'important');
+    el.style.setProperty('opacity', '0', 'important');
+    el.style.setProperty('pointer-events', 'none', 'important');
+  }
+
+  function protectedNode(el) {
+    return !!(el.closest && el.closest(PROTECTED));
+  }
+
+  function fixedAncestor(el) {
+    var node = el;
+    while (node && node.nodeType === 1) {
+      var cs = window.getComputedStyle(node);
+      if (cs.position === 'fixed' || cs.position === 'sticky') return node;
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  function inBottomCorner(el) {
+    var r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return false;
+    var nearBottom = window.innerHeight - r.bottom < 140;
+    var nearRight = window.innerWidth - r.right < 140;
+    var nearLeft = r.left < 140;
+    var small = r.width < 360 && r.height < 200;
+    return nearBottom && (nearRight || nearLeft) && small;
+  }
+
+  function sweep() {
+    var i, el, host, src;
+
+    var matched = document.querySelectorAll(SELECTORS);
+    for (i = 0; i < matched.length; i++) {
+      if (!protectedNode(matched[i])) hide(matched[i]);
+    }
+
+    var frames = document.querySelectorAll('iframe, object, embed');
+    for (i = 0; i < frames.length; i++) {
+      el = frames[i];
+      if (protectedNode(el)) continue;
+      src = (el.getAttribute('src') || el.getAttribute('data') || '').toLowerCase();
+      if (src.indexOf('lovable') !== -1) continue;
+      host = fixedAncestor(el);
+      if (host && inBottomCorner(host)) hide(host);
+      else if (inBottomCorner(el)) hide(el);
+    }
+
+    if (document.evaluate) {
+      var found = document.evaluate(
+        '//*[contains(translate(text(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"), "powered by")]',
+        document.body,
+        null,
+        XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,
+        null
+      );
+      for (i = 0; i < found.snapshotLength; i++) {
+        el = found.snapshotItem(i);
+        if (!el || protectedNode(el)) continue;
+        host = fixedAncestor(el) || el;
+        if (host !== el || inBottomCorner(host)) hide(host);
+      }
+    }
+  }
+
+  var queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    window.setTimeout(function () {
+      queued = false;
+      try { sweep(); } catch (e) {}
+    }, 120);
+  }
+
+  function start() {
+    try { sweep(); } catch (e) {}
+    new MutationObserver(schedule).observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'src']
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: BADGE_SWEEP }} />
       </head>
       <body>
         {children}
