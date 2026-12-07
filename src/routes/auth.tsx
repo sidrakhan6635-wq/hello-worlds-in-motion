@@ -117,31 +117,31 @@ function AuthPage() {
               {view === "signin" ? "Welcome Back" : "Join Hello App"}
             </h1>
             <p className="text-xs text-muted-foreground mt-1">
-              Login with your Mobile Number or Email & Password
+              Login with your Mobile Number & Password
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3">
             {view === "signup" && (
               <div className="space-y-1">
-                <Label htmlFor="auth-name">Full Name</Label>
+                <Label htmlFor="auth-name">Username</Label>
                 <Input
                   id="auth-name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Sidra Khan"
+                  placeholder= "Username"
                   required
                 />
               </div>
             )}
             <div className="space-y-1">
-              <Label htmlFor="auth-identifier">Mobile Number or Email</Label>
+              <Label htmlFor="auth-identifier">Mobile Number</Label>
               <Input
                 id="auth-identifier"
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="e.g. 9876543210 or email"
+                placeholder= "Mobile Number"
                 required
               />
             </div>
