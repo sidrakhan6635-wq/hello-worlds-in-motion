@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +33,7 @@ function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [checkEmailNotice, setCheckEmailNotice] = useState<string | null>(null);
 
-  const handleOAuth = async (provider: "google" | "lovable") => {
+  const handleOAuth = async (provider: "google") => {
     setSubmitting(true);
     try {
       const result = await lovable.auth.signInWithOAuth(provider, {
@@ -151,17 +150,6 @@ function AuthPage() {
                   <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
                 </svg>
                 Continue with Google
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                disabled={submitting}
-                onClick={() => handleOAuth("lovable")}
-                className="w-full h-11 rounded-full gap-2.5 text-[14px] leading-5 font-medium"
-              >
-                <LovableMark className="h-[18px] w-[18px]" />
-                Continue with Lovable
               </Button>
 
               <div className="relative py-1">
