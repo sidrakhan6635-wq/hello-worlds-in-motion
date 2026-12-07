@@ -30,6 +30,8 @@
  */
 
 @theme inline {
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-display: "Outfit", "Noto Sans Devanagari", system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -70,42 +72,54 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-brand-glow: var(--brand-glow);
+  --color-brand-soft: var(--brand-soft);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
+  --color-heart: var(--heart);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --radius: 0.875rem;
+  --background: oklch(0.985 0.006 60);
+  --foreground: oklch(0.2 0.02 35);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
+  --card-foreground: oklch(0.2 0.02 35);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
+  --popover-foreground: oklch(0.2 0.02 35);
+  --primary: oklch(0.64 0.215 40);
+  --primary-foreground: oklch(0.99 0.004 60);
+  --brand-glow: oklch(0.73 0.195 52);
+  --brand-soft: oklch(0.96 0.032 52);
+  --whatsapp: oklch(0.62 0.175 148);
+  --whatsapp-foreground: oklch(0.99 0 0);
+  --heart: oklch(0.6 0.23 22);
+  --secondary: oklch(0.96 0.018 55);
+  --secondary-foreground: oklch(0.28 0.03 35);
+  --muted: oklch(0.955 0.01 58);
+  --muted-foreground: oklch(0.5 0.025 40);
+  --accent: oklch(0.95 0.038 52);
+  --accent-foreground: oklch(0.52 0.18 38);
   --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.92 0.012 55);
+  --input: oklch(0.92 0.012 55);
+  --ring: oklch(0.64 0.215 40);
+  --chart-1: oklch(0.64 0.215 40);
+  --chart-2: oklch(0.73 0.195 52);
+  --chart-3: oklch(0.62 0.175 148);
+  --chart-4: oklch(0.6 0.23 22);
+  --chart-5: oklch(0.55 0.15 260);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.2 0.02 35);
+  --sidebar-primary: oklch(0.64 0.215 40);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.96 0.032 52);
+  --sidebar-accent-foreground: oklch(0.52 0.18 38);
+  --sidebar-border: oklch(0.92 0.012 55);
+  --sidebar-ring: oklch(0.64 0.215 40);
+  --shadow-fab: 0 8px 22px -4px color-mix(in oklab, var(--primary) 50%, transparent);
+  --shadow-card: 0 2px 10px -2px color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 .dark {
@@ -152,5 +166,62 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
   }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+}
+
+@utility bg-hello-gradient {
+  background-image: linear-gradient(135deg, var(--primary) 0%, var(--brand-glow) 100%);
+}
+
+@utility shadow-fab {
+  box-shadow: var(--shadow-fab);
+}
+
+@utility shadow-feed-card {
+  box-shadow: var(--shadow-card);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Colorful Shayari & Status Card Backgrounds */
+@utility status-bg-sunset-orange {
+  background: linear-gradient(135deg, oklch(0.62 0.22 32) 0%, oklch(0.72 0.2 58) 100%);
+  color: oklch(0.99 0 0);
+}
+
+@utility status-bg-marigold {
+  background: linear-gradient(135deg, oklch(0.69 0.2 48) 0%, oklch(0.79 0.18 82) 100%);
+  color: oklch(0.18 0.03 35);
+}
+
+@utility status-bg-royal-indigo {
+  background: linear-gradient(135deg, oklch(0.38 0.16 270) 0%, oklch(0.5 0.19 305) 100%);
+  color: oklch(0.99 0 0);
+}
+
+@utility status-bg-emerald-teal {
+  background: linear-gradient(135deg, oklch(0.47 0.14 168) 0%, oklch(0.6 0.16 142) 100%);
+  color: oklch(0.99 0 0);
+}
+
+@utility status-bg-rose-berry {
+  background: linear-gradient(135deg, oklch(0.52 0.21 10) 0%, oklch(0.64 0.2 350) 100%);
+  color: oklch(0.99 0 0);
+}
+
+@utility status-bg-midnight-gold {
+  background: linear-gradient(135deg, oklch(0.23 0.03 260) 0%, oklch(0.35 0.07 45) 100%);
+  color: oklch(0.97 0.03 80);
 }
