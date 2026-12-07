@@ -8,6 +8,13 @@
       "when": 1796627989600,
       "tag": "0000_hello_app_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796628800615,
+      "tag": "0001_tighten_profiles_and_media_rls",
+      "breakpoints": true
     }
   ]
 }
