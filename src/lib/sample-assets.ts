@@ -18,10 +18,10 @@ export const SAMPLE_ASSETS: Record<string, string> = {
   "asset:post-diwali": postDiwali,
 };
 
-export const FEED_TABS = ["For You", "Hindi", "English", "Bhojpuri", "Shayari"] as const;
+export const FEED_TABS = ["For You", "Hindi", "English", "Bhojpuri", "Punjabi", "Tamil", "Urdu","Shayari"] as const;
 export type FeedTab = (typeof FEED_TABS)[number];
 
-export const POST_CATEGORIES = ["Hindi", "English", "Bhojpuri", "Shayari"] as const;
+export const POST_CATEGORIES = ["Hindi", "English", "Bhojpuri","Punjabi", "Tamil", "Urdu","Shayari"] as const;
 export type PostCategory = (typeof POST_CATEGORIES)[number];
 
 export interface StatusTheme {
