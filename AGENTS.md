@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Safety architecture
+- Keep reports and blocks in owner-scoped RLS tables, with restrictive block policies on profiles, posts and interactions, so direct API calls cannot bypass safety controls.
+- Delete accounts only through an authenticated server function targeting the verified caller, removing their storage objects before auth deletion and profile foreign-key cascades.
+- Keep legal pages as public leaf routes and share their links through LegalLinks so they remain reachable without signing in.

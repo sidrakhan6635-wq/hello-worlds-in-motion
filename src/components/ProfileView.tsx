@@ -17,6 +17,9 @@ import { MediaImage } from "./MediaImage";
 import { EditProfileDrawer } from "./EditProfileDrawer";
 import { CommentDrawer } from "./CommentDrawer";
 import { PostCard } from "./PostCard";
+import { BlockUserButton } from "./BlockUserButton";
+import { AccountSafetySettings } from "./AccountSafetySettings";
+import { LegalLinks } from "./LegalLinks";
 
 interface ProfileViewProps {
   detail: ProfileDetail;
@@ -151,6 +154,7 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
           </div>
 
           <div className="mt-3">
+            {!isOwnProfile && <BlockUserButton targetId={profile.id} name={profile.display_name} />}
             <div className="flex items-center gap-1.5">
               <h1 className="font-display text-xl font-extrabold text-foreground">{profile.display_name}</h1>
               {profile.is_private && (
@@ -299,6 +303,7 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
       {isOwnProfile && (
         <EditProfileDrawer profile={profile} open={editOpen} onOpenChange={setEditOpen} />
       )}
+      {isOwnProfile ? <AccountSafetySettings /> : <LegalLinks />}
       <CommentDrawer post={commentPost} onClose={() => setCommentPost(null)} />
     </div>
   );

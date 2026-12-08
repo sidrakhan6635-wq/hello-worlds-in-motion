@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { HelloLogo } from "@/components/HelloLogo";
+import { LegalLinks } from "@/components/LegalLinks";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -192,6 +193,7 @@ function AuthPage() {
       </div>
 
       <div className="text-center pt-6">
+        <LegalLinks />
         <Link to="/" className="text-xs font-semibold text-muted-foreground hover:text-primary">
           Continue browsing feed →
         </Link>

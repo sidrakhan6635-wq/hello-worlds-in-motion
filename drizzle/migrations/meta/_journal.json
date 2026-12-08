@@ -15,6 +15,20 @@
       "when": 1796628800615,
       "tag": "0001_tighten_profiles_and_media_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796709487965,
+      "tag": "0002_hello_safety_reports_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796709592014,
+      "tag": "0003_hide_blocked_profiles",
+      "breakpoints": true
     }
   ]
 }

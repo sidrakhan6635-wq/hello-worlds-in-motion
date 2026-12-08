@@ -8,6 +8,8 @@ import { formatCompactCount, getStatusTheme } from "@/lib/sample-assets";
 import { useMediaUrl } from "@/lib/storage";
 import { downloadPostMedia } from "@/lib/download-post";
 import { MediaImage } from "./MediaImage";
+import { ReportPostButton } from "./ReportPostButton";
+import { BlockUserButton } from "./BlockUserButton";
 
 interface PostCardProps {
   post: FeedPost;
@@ -116,6 +118,11 @@ export function PostCard({ post, onLike, onOpenComments }: PostCardProps) {
           )}
         </>
       )}
+
+      <div className="flex flex-wrap items-center justify-end gap-1 px-2 border-t border-border/60">
+        <ReportPostButton postId={post.id} />
+        <BlockUserButton targetId={post.author_id} name={post.author.display_name} />
+      </div>
 
       <div className="flex items-center justify-between gap-1 px-2 py-2 border-t border-border/60">
         <button

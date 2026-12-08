@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { fetchProfileDetail } from "@/lib/hello-api";
 import { ProfileView } from "@/components/ProfileView";
 import { HelloLogo } from "@/components/HelloLogo";
+import { LegalLinks } from "@/components/LegalLinks";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -25,7 +26,10 @@ function MyProfilePage() {
 
   const detailQuery = useQuery({
     queryKey: ["profile-detail", "me", user?.id],
-    queryFn: () => fetchProfileDetail({ id: user!.id }, user!.id),
+    queryFn: () => {
+      if (!user) return null;
+      return fetchProfileDetail({ id: user.id }, user.id);
+    },
     enabled: Boolean(user?.id),
   });
 
@@ -50,6 +54,7 @@ function MyProfilePage() {
         <Button asChild className="rounded-full bg-hello-gradient text-primary-foreground shadow-fab px-8 h-11 font-display font-bold">
           <Link to="/auth">Sign In / Sign Up</Link>
         </Button>
+        <LegalLinks />
       </div>
     );
   }

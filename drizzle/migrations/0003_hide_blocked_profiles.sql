@@ -1,0 +1,1 @@
+CREATE POLICY "Blocked profiles hidden" ON public.profiles AS RESTRICTIVE FOR SELECT TO authenticated USING (NOT public.has_block_between(id));
