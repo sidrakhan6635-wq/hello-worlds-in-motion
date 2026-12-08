@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -11,59 +11,91 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
+  const navigate = useNavigate();
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Google (Gmail) से लॉगिन करने का कोड
-  const handleGoogleLogin = async () => {
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin,
-      },
-    });
-    if (error) {
-      toast.error(error.message);
+
+    if (isSignUp) {
+      const { error } = await supabase.auth.signUp({ email, password });
       setLoading(false);
+      if (error) {
+        toast.error(error.message);
+      } else {
+        toast.success("अकाउंट बन गया! अब लॉगिन करें।");
+        setIsSignUp(false);
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      setLoading(false);
+      if (error) {
+        toast.error("ईमेल या पासवर्ड गलत है, कृपया जांचें");
+      } else {
+        toast.success("लॉगिन सफल!");
+        navigate({ to: "/" });
+      }
     }
   };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-      <div className="w-full max-w-md space-y-8 rounded-2xl bg-white p-8 text-center shadow-lg">
-        <div className="space-y-2">
+      <div className="w-full max-w-md space-y-6 rounded-2xl bg-white p-8 shadow-lg">
+        <div className="text-center space-y-1">
           <h1 className="text-3xl font-bold text-gray-900">Hello App</h1>
           <p className="text-sm text-gray-500">
-            आगे बढ़ने के लिए अपने Google अकाउंट से लॉगिन करें
+            {isSignUp ? "नया अकाउंट बनाएं" : "अपने अकाउंट में लॉगिन करें"}
           </p>
         </div>
 
-        <button
-          onClick={handleGoogleLogin}
-          disabled={loading}
-          type="button"
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-3.5 text-base font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:opacity-50"
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24">
-            <path
-              fill="#4285F4"
-              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-            />
-          </svg>
-          <span>{loading ? "लॉगिन हो रहा है..." : "Continue with Google"}</span>
-        </button>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <input
+            type="email"
+            placeholder="अपना ईमेल (Gmail) डालें"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full rounded-xl border border-gray-300 p-3.5"
+            required
+          />
+          <input
+            type="password"
+            placeholder="पासवर्ड (कम से कम 6 अक्षर)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full rounded-xl border border-gray-300 p-3.5"
+            minLength={6}
+            required
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-blue-600 p-3.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {loading
+              ? "कृपया प्रतीक्षा करें..."
+              : isSignUp
+              ? "अकाउंट बनाएं (Sign Up)"
+              : "लॉगिन करें (Sign In)"}
+          </button>
+        </form>
+
+        <p className="text-center text-sm text-gray-600">
+          {isSignUp ? "पहले से अकाउंट है?" : "नया अकाउंट बनाना चाहते हैं?"}{" "}
+          <button
+            type="button"
+            onClick={() => setIsSignUp(!isSignUp)}
+            className="font-semibold text-blue-600 underline"
+          >
+            {isSignUp ? "लॉगिन करें" : "यहाँ क्लिक करें"}
+          </button>
+        </p>
       </div>
     </div>
   );
