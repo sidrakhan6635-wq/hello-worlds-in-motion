@@ -262,3 +262,11 @@ iframe[src*="heroku"] {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+#lovable-badge,
+[id*="lovable"],
+a[href*="lovable.dev"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
