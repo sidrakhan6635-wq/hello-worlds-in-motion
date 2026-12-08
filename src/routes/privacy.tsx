@@ -105,10 +105,13 @@ function PrivacyPage() {
           account, interactions, reports, blocks and uploaded photos. Saved copies held by others
           and separate hosting analytics are not removed by this action.
         </p>
-        <p>
-          Privacy and safety contact details will be added once the Hello App operator supplies
-          them.
+                <p>
+          For privacy questions, account support, or safety concerns, contact us at: <a href="mailto:khansafeera678@gmail.com" className="underline">khansafeera678@gmail.com</a>
         </p>
+
+        
+          
+      
         <Link to="/profile" className="text-primary underline">
           Go to Profile
         </Link>
