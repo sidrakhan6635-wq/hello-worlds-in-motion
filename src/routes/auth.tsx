@@ -1,202 +1,135 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { HelloLogo } from "@/components/HelloLogo";
-import { LegalLinks } from "@/components/LegalLinks";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
-    meta: [
-      { title: "Sign In — Hello App" },
-      { name: "description", content: "Sign in or create your Hello App account." },
-      { property: "og:title", content: "Sign In — Hello App" },
-      { property: "og:description", content: "Sign in or create your Hello App account." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
+    meta: [{ title: "Sign In – Hello App" }],
   }),
   component: AuthPage,
 });
 
-type AuthView = "signin" | "signup";
-
-function formatIdentifierToEmail(raw: string): string {
-  const cleaned = raw.trim();
-  const digitsOnly = cleaned.replace(/\D/g, "");
-  if (!cleaned.includes("@") && digitsOnly.length >= 10) {
-    return `${digitsOnly.slice(-10)}@helloapp.in`;
-  }
-  return cleaned.toLowerCase();
-}
-
 function AuthPage() {
   const navigate = useNavigate();
-  const [view, setView] = useState<AuthView>("signin");
-  const [fullName, setFullName] = useState("");
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  // 1. Mobile OTP भेजने का कोड
+  const handleSendOtp = async (e: FormEvent) => {
     e.preventDefault();
-    const rawInput = identifier.trim();
-    if (!rawInput) {
-      toast.error("Please enter your Mobile Number or Email.");
-      return;
-    }
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters.");
+    const cleaned = phone.replace(/\D/g, "");
+    if (cleaned.length !== 10) {
+      toast.error("कृपया सही 10 अंकों का मोबाइल नंबर डालें");
       return;
     }
 
-    const mappedEmail = formatIdentifierToEmail(rawInput);
-    const digitsOnly = rawInput.replace(/\D/g, "");
-    const isPhone = !rawInput.includes("@") && digitsOnly.length >= 10;
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithOtp({
+      phone: `+91${cleaned}`,
+    });
+    setLoading(false);
 
-    setSubmitting(true);
-    try {
-      if (view === "signup") {
-        const displayName =
-          fullName.trim() || (isPhone ? `User ${digitsOnly.slice(-4)}` : rawInput.split("@")[0]);
-        const { data, error } = await supabase.auth.signUp({
-          email: mappedEmail,
-          password,
-          options: {
-            data: {
-              full_name: displayName,
-              phone: isPhone ? digitsOnly.slice(-10) : undefined,
-            },
-          },
-        });
-        if (error) throw error;
+    if (error) {
+      toast.error(error.message);
+    } else {
+      setOtpSent(true);
+      toast.success("आपके नंबर पर OTP भेज दिया गया है!");
+    }
+  };
 
-        if (!data.session) {
-          const { error: signInErr } = await supabase.auth.signInWithPassword({
-            email: mappedEmail,
-            password,
-          });
-          if (signInErr) {
-            toast.info("Account created! Please turn off 'Confirm email' in Supabase Auth settings to log in without email.");
-            setView("signin");
-            return;
-          }
-        }
+  // 2. OTP वेरिफाई करने का कोड
+  const handleVerifyOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = phone.replace(/\D/g, "");
+    setLoading(true);
 
-        toast.success("Welcome to Hello App!");
-        navigate({ to: "/" });
-        return;
-      }
+    const { error } = await supabase.auth.verifyOtp({
+      phone: `+91${cleaned}`,
+      token: otp,
+      type: "sms",
+    });
+    setLoading(false);
 
-      const { error } = await supabase.auth.signInWithPassword({
-        email: mappedEmail,
-        password,
-      });
-      if (error) throw error;
-      toast.success("Welcome back to Hello App!");
+    if (error) {
+      toast.error("गलत OTP, कृपया दोबारा जांचें");
+    } else {
+      toast.success("लॉगिन सफल!");
       navigate({ to: "/" });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Authentication failed.");
-    } finally {
-      setSubmitting(false);
+    }
+  };
+
+  // 3. Google (Gmail) से लॉगिन करने का कोड
+  const handleGoogleLogin = async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin,
+      },
+    });
+    if (error) {
+      toast.error(error.message);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between px-5 py-8 bg-background">
-      <div className="space-y-6">
-        <div className="flex flex-col items-center text-center pt-4">
-          <HelloLogo size="lg" showSubtitle />
-        </div>
+    <div className="flex min-h-screen items-center justify-center p-4 bg-gray-50">
+      <div className="w-full max-w-md space-y-6 rounded-xl bg-white p-6 shadow-md">
+        <h2 className="text-center text-2xl font-bold">Hello App - लॉगिन</h2>
 
-        <div className="rounded-3xl border border-border bg-card p-5 shadow-feed-card space-y-4">
-          <div className="text-center">
-            <h1 className="font-display text-xl font-extrabold text-foreground">
-              {view === "signin" ? "Welcome Back" : "Join Hello App"}
-            </h1>
-            <p className="text-xs text-muted-foreground mt-1">
-              Login with your Mobile Number & Password
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-3">
-            {view === "signup" && (
-              <div className="space-y-1">
-                <Label htmlFor="auth-name">Username</Label>
-                <Input
-                  id="auth-name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder= "Username"
-                  required
-                />
-              </div>
-            )}
-            <div className="space-y-1">
-              <Label htmlFor="auth-identifier">Mobile Number</Label>
-              <Input
-                id="auth-identifier"
-                type="text"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder= "Mobile Number"
-                required
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="auth-password">Password</Label>
-              <Input
-                id="auth-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                minLength={6}
-                required
-              />
-            </div>
-
-            <Button
+        {!otpSent ? (
+          <form onSubmit={handleSendOtp} className="space-y-4">
+            <input
+              type="tel"
+              placeholder="10 अंकों का मोबाइल नंबर"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full rounded-lg border p-3"
+              required
+            />
+            <button
               type="submit"
-              disabled={submitting}
-              className="w-full h-11 rounded-full bg-hello-gradient font-display text-base font-bold text-primary-foreground shadow-fab"
+              disabled={loading}
+              className="w-full rounded-lg bg-blue-600 p-3 text-white font-semibold"
             >
-              {submitting
-                ? "Please wait..."
-                : view === "signin"
-                  ? "Sign In"
-                  : "Create Account"}
-            </Button>
+              {loading ? "भेजा जा रहा है..." : "Get OTP"}
+            </button>
           </form>
+        ) : (
+          <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <input
+              type="text"
+              placeholder="6 अंकों का OTP डालें"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+              className="w-full rounded-lg border p-3"
+              required
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-lg bg-green-600 p-3 text-white font-semibold"
+            >
+              {loading ? "जांच हो रही है..." : "Verify OTP"}
+            </button>
+          </form>
+        )}
 
-          <div className="text-center text-xs text-muted-foreground pt-1">
-            {view === "signin" ? (
-              <>
-                New to Hello App?{" "}
-                <button type="button" onClick={() => setView("signup")} className="font-bold text-primary">
-                  Sign Up
-                </button>
-              </>
-            ) : (
-              <>
-                Already have an account?{" "}
-                <button type="button" onClick={() => setView("signin")} className="font-bold text-primary">
-                  Sign In
-                </button>
-              </>
-            )}
-          </div>
+        <div className="relative flex py-2 items-center">
+          <div className="flex-grow border-t border-gray-300"></div>
+          <span className="flex-shrink mx-4 text-gray-400">या</span>
+          <div className="flex-grow border-t border-gray-300"></div>
         </div>
-      </div>
 
-      <div className="text-center pt-6">
-        <LegalLinks />
-        <Link to="/" className="text-xs font-semibold text-muted-foreground hover:text-primary">
-          Continue browsing feed →
-        </Link>
+        <button
+          onClick={handleGoogleLogin}
+          type="button"
+          className="w-full rounded-lg border border-gray-300 bg-white p-3 font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          Continue with Google
+        </button>
       </div>
     </div>
   );
