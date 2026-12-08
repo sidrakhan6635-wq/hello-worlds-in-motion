@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.lovable.hello_worlds_in_motion.twa",
+    "sha256_cert_fingerprints": ["E3:51:91:D9:0D:C2:1F:74:59:02:C8:07:E6:4D:DB:AC:35:F1:A3:E4:A9:1C:2C:81:9E:2F:EC:DE:C4:F6:E6:A3"]
+  }
+}]
