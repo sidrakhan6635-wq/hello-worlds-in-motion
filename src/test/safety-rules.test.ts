@@ -13,12 +13,25 @@ describe("Safety rules", () => {
     expect(validateBlockTarget(userId, otherId)).toBe(otherId);
   });
   it("accepts valid post reports and rejects missing reasons or invalid targets", () => {
-    expect(reportSchema.safeParse({ postId: otherId, reason: "Harassment", details: "Unwanted contact" }).success).toBe(true);
-    expect(reportSchema.safeParse({ postId: otherId, reason: "", details: "" }).success).toBe(false);
-    expect(reportSchema.safeParse({ postId: "not-a-post", reason: "Spam", details: "" }).success).toBe(false);
+    expect(
+      reportSchema.safeParse({ postId: otherId, reason: "Harassment", details: "Unwanted contact" })
+        .success,
+    ).toBe(true);
+    expect(reportSchema.safeParse({ postId: otherId, reason: "", details: "" }).success).toBe(
+      false,
+    );
+    expect(
+      reportSchema.safeParse({ postId: "not-a-post", reason: "Spam", details: "" }).success,
+    ).toBe(false);
   });
   it("limits report details to 1000 characters", () => {
-    expect(reportSchema.safeParse({ postId: otherId, reason: "Other", details: "x".repeat(1000) }).success).toBe(true);
-    expect(reportSchema.safeParse({ postId: otherId, reason: "Other", details: "x".repeat(1001) }).success).toBe(false);
+    expect(
+      reportSchema.safeParse({ postId: otherId, reason: "Other", details: "x".repeat(1000) })
+        .success,
+    ).toBe(true);
+    expect(
+      reportSchema.safeParse({ postId: otherId, reason: "Other", details: "x".repeat(1001) })
+        .success,
+    ).toBe(false);
   });
 });

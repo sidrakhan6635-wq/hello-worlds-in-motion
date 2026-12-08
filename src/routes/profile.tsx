@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function MyProfilePage() {
+  const hydrated = useHydrated();
   const { user, isLoading: authLoading } = useAuth();
 
   const detailQuery = useQuery({
@@ -33,7 +34,7 @@ function MyProfilePage() {
     enabled: Boolean(user?.id),
   });
 
-  if (authLoading || (user && detailQuery.isLoading)) {
+  if (!hydrated || authLoading || (user && detailQuery.isLoading)) {
     return (
       <div className="p-4 space-y-4">
         <div className="h-40 rounded-2xl bg-card border border-border animate-pulse" />

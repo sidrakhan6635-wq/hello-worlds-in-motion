@@ -15,7 +15,9 @@ export const deleteOwnAccount = createServerFn({ method: "POST" })
         const { data, error } = await bucket.list(prefix, { limit: 100 });
         if (error) throw new Error("Could not remove your photos. Please try again.");
         if (!data?.length) break;
-        const { error: removeError } = await bucket.remove(data.map((file) => `${prefix}/${file.name}`));
+        const { error: removeError } = await bucket.remove(
+          data.map((file) => `${prefix}/${file.name}`),
+        );
         if (removeError) throw new Error("Could not remove your photos. Please try again.");
       }
     }
