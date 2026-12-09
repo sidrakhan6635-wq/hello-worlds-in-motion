@@ -36,6 +36,13 @@
       "when": 1796793920113,
       "tag": "0004_message_request_decisions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796807979283,
+      "tag": "0005_restrict_post_likes_visibility",
+      "breakpoints": true
     }
   ]
 }
