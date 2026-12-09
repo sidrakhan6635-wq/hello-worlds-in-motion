@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Lock, LogOut, MessageCircle, Pencil, UserCheck, UserPlus, X } from "lucide-react";
+import { Check, Lock, MessageCircle, Pencil, UserCheck, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,7 +27,7 @@ interface ProfileViewProps {
 }
 
 export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [editOpen, setEditOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
@@ -106,16 +106,6 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
                     className="rounded-full font-display font-semibold"
                   >
                     <Pencil className="h-3.5 w-3.5 mr-1" /> Edit Profile
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => signOut()}
-                    aria-label="Sign out"
-                    className="rounded-full text-muted-foreground"
-                  >
-                    <LogOut className="h-4 w-4" />
                   </Button>
                 </>
               ) : (

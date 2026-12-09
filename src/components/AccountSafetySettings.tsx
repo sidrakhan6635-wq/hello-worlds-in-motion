@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { LogOut, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,12 +21,13 @@ import { deleteOwnAccount } from "@/lib/safety.functions";
 import { deleteAccountSchema } from "@/lib/safety-rules";
 import { LegalLinks } from "./LegalLinks";
 export function AccountSafetySettings() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const cache = useQueryClient();
   const navigate = useNavigate();
   const deleteAccount = useServerFn(deleteOwnAccount);
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const blocks = useQuery({
     queryKey: ["user-blocks", user?.id],
     queryFn: fetchBlocks,
@@ -51,6 +52,18 @@ export function AccountSafetySettings() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await signOut();
+      toast.success("Logged out successfully.");
+      await navigate({ to: "/auth" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not log out.");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
   return (
     <section className="border-t border-border px-4 mt-6 pt-4 space-y-3">
       <h2 className="font-display font-bold">Settings</h2>
@@ -78,7 +91,7 @@ export function AccountSafetySettings() {
       <Button
         type="button"
         variant="outline"
-        className="w-full text-destructive border-destructive/30"
+        className="mx-auto flex w-44 px-6 text-destructive border-destructive/30"
         onClick={() => {
           setConfirmation("");
           setOpen(true);
@@ -86,6 +99,16 @@ export function AccountSafetySettings() {
       >
         <Trash2 className="h-4 w-4" />
         Delete Account
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="mx-auto flex w-44 px-6"
+        disabled={loggingOut}
+        onClick={handleLogout}
+      >
+        <LogOut className="h-4 w-4" />
+        {loggingOut ? "Logging out..." : "Logout"}
       </Button>
       <Dialog
         open={open}
