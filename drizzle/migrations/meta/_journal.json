@@ -29,6 +29,13 @@
       "when": 1796709592014,
       "tag": "0003_hide_blocked_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796793920113,
+      "tag": "0004_message_request_decisions",
+      "breakpoints": true
     }
   ]
 }

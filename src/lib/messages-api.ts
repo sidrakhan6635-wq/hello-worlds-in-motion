@@ -1,14 +1,20 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { MessageRow, ProfileRow } from "./hello-api";
+import {
+  bucketConversation,
+  type ConversationBucket,
+  type RequestDecision,
+} from "./message-requests";
 
 export interface ConversationPreview {
   peer: ProfileRow;
   lastMessage: MessageRow | null;
   unreadCount: number;
+  bucket: ConversationBucket;
 }
 
 export async function fetchConversations(userId: string): Promise<ConversationPreview[]> {
-  const [messagesRes, profilesRes] = await Promise.all([
+  const [messagesRes, profilesRes, followsRes, decisionsRes] = await Promise.all([
     supabase
       .from("messages")
       .select("*")
@@ -21,7 +27,19 @@ export async function fetchConversations(userId: string): Promise<ConversationPr
       .neq("id", userId)
       .order("followers_base_count", { ascending: false })
       .limit(20),
+    supabase
+      .from("follows")
+      .select("following_id")
+      .eq("follower_id", userId)
+      .eq("status", "accepted"),
+    supabase.from("message_request_decisions").select("peer_id,status").eq("user_id", userId),
   ]);
+  const followed = new Set((followsRes.data ?? []).map((f) => f.following_id));
+  const decisions = new Map(
+    (decisionsRes.data ?? []).map((d) => [d.peer_id, d.status as RequestDecision]),
+  );
+  const incoming = new Set<string>();
+  const outgoing = new Set<string>();
 
   if (messagesRes.error) throw messagesRes.error;
   if (profilesRes.error) throw profilesRes.error;
@@ -33,6 +51,8 @@ export async function fetchConversations(userId: string): Promise<ConversationPr
   for (const m of allMsgs) {
     const peerId = m.sender_id === userId ? m.receiver_id : m.sender_id;
     if (!peerLatest.has(peerId)) peerLatest.set(peerId, m);
+    if (m.sender_id === userId) outgoing.add(peerId);
+    else incoming.add(peerId);
     if (m.receiver_id === userId && !m.is_read) {
       unreadMap.set(peerId, (unreadMap.get(peerId) ?? 0) + 1);
     }
@@ -49,6 +69,12 @@ export async function fetchConversations(userId: string): Promise<ConversationPr
     peer,
     lastMessage: peerLatest.get(peer.id) ?? null,
     unreadCount: unreadMap.get(peer.id) ?? 0,
+    bucket: bucketConversation({
+      hasIncoming: incoming.has(peer.id),
+      hasOutgoing: outgoing.has(peer.id),
+      iFollowPeer: followed.has(peer.id),
+      decision: decisions.get(peer.id) ?? null,
+    }),
   }));
 
   items.sort((a, b) => {
@@ -100,4 +126,14 @@ export async function markThreadRead(userId: string, peerId: string) {
     .eq("sender_id", peerId)
     .eq("receiver_id", userId)
     .eq("is_read", false);
+}
+export async function decideMessageRequest(
+  userId: string,
+  peerId: string,
+  status: RequestDecision,
+) {
+  const { error } = await supabase
+    .from("message_request_decisions")
+    .upsert({ user_id: userId, peer_id: peerId, status }, { onConflict: "user_id,peer_id" });
+  if (error) throw error;
 }

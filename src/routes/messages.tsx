@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import {
+  decideMessageRequest,
   fetchConversations,
   fetchDirectMessages,
   markThreadRead,
@@ -38,6 +39,7 @@ function MessagesPage() {
   const { to } = Route.useSearch();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [tab, setTab] = useState<"chats" | "requests">("chats");
   const [activePeerId, setActivePeerId] = useState<string | null>(to ?? null);
   const [text, setText] = useState("");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -105,6 +107,16 @@ function MessagesPage() {
       if (photoPreview) URL.revokeObjectURL(photoPreview);
       setPhotoPreview(null);
       queryClient.invalidateQueries({ queryKey: ["chat-messages", user?.id, activePeerId] });
+      queryClient.invalidateQueries({ queryKey: ["conversations", user?.id] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const decideMutation = useMutation({
+    mutationFn: (v: { peerId: string; status: "accepted" | "declined" }) =>
+      decideMessageRequest(user!.id, v.peerId, v.status),
+    onSuccess: (_d, v) => {
+      toast.success(v.status === "accepted" ? "Request accepted — moved to Chats" : "Request declined");
       queryClient.invalidateQueries({ queryKey: ["conversations", user?.id] });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -259,18 +271,68 @@ function MessagesPage() {
     );
   }
 
-  const conversations = convQuery.data ?? [];
+  const all = convQuery.data ?? [];
+  const requestCount = all.filter((c) => c.bucket === "requests").length;
+  const conversations = all.filter((c) => c.bucket === tab);
 
   return (
     <div className="p-3.5 space-y-3">
       <h1 className="font-display text-lg font-extrabold text-foreground px-1">Messages</h1>
-      <div className="space-y-2">
-        {conversations.map(({ peer, lastMessage, unreadCount }) => (
+      <div role="tablist" aria-label="Message folders" className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+        {(["chats", "requests"] as const).map((t) => (
           <button
-            key={peer.id}
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={`rounded-full py-2 text-sm font-bold transition-colors ${
+              tab === t ? "bg-card text-primary shadow-sm" : "text-muted-foreground"
+            }`}
+          >
+            {t === "chats" ? "Chats" : "Requests"}
+            {t === "requests" && requestCount > 0 && (
+              <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[11px] text-primary-foreground">
+                {requestCount}
+              </span>
+            )}
+          </button>
+          {tab === "requests" && (
+            <div className="grid grid-cols-2 gap-2 px-3 pb-3">
+              <Button
+                size="sm"
+                disabled={decideMutation.isPending}
+                onClick={() => decideMutation.mutate({ peerId: peer.id, status: "accepted" })}
+                className="rounded-full bg-hello-gradient text-primary-foreground"
+              >
+                Accept
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={decideMutation.isPending}
+                onClick={() => decideMutation.mutate({ peerId: peer.id, status: "declined" })}
+                className="rounded-full"
+              >
+                Decline
+              </Button>
+            </div>
+          )}
+          </div>
+        ))}
+      </div>
+      <div className="space-y-2">
+        {tab === "requests" && conversations.length === 0 && (
+          <p className="py-12 text-center text-xs text-muted-foreground">
+            No message requests. Messages from people you don't follow show up here.
+          </p>
+        )}
+        {conversations.map(({ peer, lastMessage, unreadCount }) => (
+          <div key={peer.id} className="rounded-2xl border border-border bg-card">
+          <button
             type="button"
             onClick={() => setActivePeerId(peer.id)}
-            className="w-full flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left transition-colors hover:bg-brand-soft/40"
+            className="w-full flex items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-brand-soft/40"
           >
             <MediaImage
               src={peer.avatar_url}
@@ -301,6 +363,28 @@ function MessagesPage() {
               </span>
             )}
           </button>
+          {tab === "requests" && (
+            <div className="grid grid-cols-2 gap-2 px-3 pb-3">
+              <Button
+                size="sm"
+                disabled={decideMutation.isPending}
+                onClick={() => decideMutation.mutate({ peerId: peer.id, status: "accepted" })}
+                className="rounded-full bg-hello-gradient text-primary-foreground"
+              >
+                Accept
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={decideMutation.isPending}
+                onClick={() => decideMutation.mutate({ peerId: peer.id, status: "declined" })}
+                className="rounded-full"
+              >
+                Decline
+              </Button>
+            </div>
+          )}
+          </div>
         ))}
       </div>
     </div>
