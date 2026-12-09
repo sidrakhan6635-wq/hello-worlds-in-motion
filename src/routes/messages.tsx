@@ -2,14 +2,26 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { ArrowLeft, ImagePlus, Send, X } from "lucide-react";
+import { ArrowLeft, ImagePlus, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import {
   decideMessageRequest,
+  deleteConversationFromInbox,
+  deleteSentMessage,
   fetchConversations,
   fetchDirectMessages,
   markThreadRead,
@@ -44,6 +56,8 @@ function MessagesPage() {
   const [text, setText] = useState("");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [chatToDelete, setChatToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [messageToDelete, setMessageToDelete] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -106,6 +120,28 @@ function MessagesPage() {
       setPhotoFile(null);
       if (photoPreview) URL.revokeObjectURL(photoPreview);
       setPhotoPreview(null);
+      queryClient.invalidateQueries({ queryKey: ["chat-messages", user?.id, activePeerId] });
+      queryClient.invalidateQueries({ queryKey: ["conversations", user?.id] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteChatMutation = useMutation({
+    mutationFn: (peerId: string) => deleteConversationFromInbox(user!.id, peerId),
+    onSuccess: () => {
+      toast.success("Chat deleted from your inbox");
+      setChatToDelete(null);
+      queryClient.invalidateQueries({ queryKey: ["conversations", user?.id] });
+      queryClient.invalidateQueries({ queryKey: ["chat-messages", user?.id] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteMessageMutation = useMutation({
+    mutationFn: (messageId: string) => deleteSentMessage(user!.id, messageId),
+    onSuccess: () => {
+      toast.success("Message deleted");
+      setMessageToDelete(null);
       queryClient.invalidateQueries({ queryKey: ["chat-messages", user?.id, activePeerId] });
       queryClient.invalidateQueries({ queryKey: ["conversations", user?.id] });
     },
@@ -192,7 +228,20 @@ function MessagesPage() {
             messages.map((m) => {
               const mine = m.sender_id === user.id;
               return (
-                <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                <div
+                  key={m.id}
+                  className={`flex items-center gap-1 ${mine ? "justify-end" : "justify-start"}`}
+                >
+                  {mine && (
+                    <button
+                      type="button"
+                      onClick={() => setMessageToDelete(m.id)}
+                      aria-label="Delete message"
+                      className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                   <div
                     className={`max-w-[78%] rounded-2xl px-3.5 py-2 space-y-1.5 ${
                       mine
@@ -218,6 +267,33 @@ function MessagesPage() {
           )}
           <div ref={bottomRef} />
         </div>
+
+        <AlertDialog
+          open={messageToDelete !== null}
+          onOpenChange={(open) => !open && setMessageToDelete(null)}
+        >
+          <AlertDialogContent className="max-w-[90vw] rounded-2xl sm:max-w-sm">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this message?</AlertDialogTitle>
+              <AlertDialogDescription>
+                It will be deleted permanently for both of you. This can't be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={deleteMessageMutation.isPending}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (messageToDelete) deleteMessageMutation.mutate(messageToDelete);
+                }}
+                className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         <div className="border-t border-border bg-card p-2.5 space-y-2">
           {photoPreview && (
@@ -306,11 +382,16 @@ function MessagesPage() {
           </p>
         )}
         {conversations.map(({ peer, lastMessage, unreadCount }) => (
-          <div key={peer.id} className="rounded-2xl border border-border bg-card">
+          <div
+            key={peer.id}
+            className="relative select-none rounded-2xl border border-border bg-card [-webkit-touch-callout:none]"
+          >
           <button
             type="button"
             onClick={() => setActivePeerId(peer.id)}
-            className="w-full flex items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-brand-soft/40"
+            className={`w-full flex items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-brand-soft/40 ${
+              tab === "chats" && lastMessage ? "pr-12" : ""
+            }`}
           >
             <MediaImage
               src={peer.avatar_url}
@@ -341,6 +422,16 @@ function MessagesPage() {
               </span>
             )}
           </button>
+          {tab === "chats" && lastMessage && (
+            <button
+              type="button"
+              onClick={() => setChatToDelete({ id: peer.id, name: peer.display_name })}
+              aria-label={`Delete chat with ${peer.display_name}`}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-destructive"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
           {tab === "requests" && (
             <div className="grid grid-cols-2 gap-2 px-3 pb-3">
               <Button
@@ -365,6 +456,29 @@ function MessagesPage() {
           </div>
         ))}
       </div>
+      <AlertDialog open={chatToDelete !== null} onOpenChange={(open) => !open && setChatToDelete(null)}>
+        <AlertDialogContent className="max-w-[90vw] rounded-2xl sm:max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete chat with {chatToDelete?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the whole conversation from your inbox. New messages will start a fresh chat.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteChatMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (chatToDelete) deleteChatMutation.mutate(chatToDelete.id);
+              }}
+              className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete Chat
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
             }

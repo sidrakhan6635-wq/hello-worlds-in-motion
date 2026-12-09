@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { MessageRow, ProfileRow } from "./hello-api";
 import {
   bucketConversation,
+  isVisibleAfterInboxDelete,
   type ConversationBucket,
   type RequestDecision,
 } from "./message-requests";
@@ -14,7 +15,7 @@ export interface ConversationPreview {
 }
 
 export async function fetchConversations(userId: string): Promise<ConversationPreview[]> {
-  const [messagesRes, profilesRes, followsRes, decisionsRes] = await Promise.all([
+  const [messagesRes, profilesRes, followsRes, decisionsRes, deletionsRes] = await Promise.all([
     supabase
       .from("messages")
       .select("*")
@@ -33,7 +34,9 @@ export async function fetchConversations(userId: string): Promise<ConversationPr
       .eq("follower_id", userId)
       .eq("status", "accepted"),
     supabase.from("message_request_decisions").select("peer_id,status").eq("user_id", userId),
+    supabase.from("conversation_deletions").select("peer_id,deleted_at").eq("user_id", userId),
   ]);
+  const deletions = new Map((deletionsRes.data ?? []).map((d) => [d.peer_id, d.deleted_at]));
   const followed = new Set((followsRes.data ?? []).map((f) => f.following_id));
   const decisions = new Map(
     (decisionsRes.data ?? []).map((d) => [d.peer_id, d.status as RequestDecision]),
@@ -44,7 +47,10 @@ export async function fetchConversations(userId: string): Promise<ConversationPr
   if (messagesRes.error) throw messagesRes.error;
   if (profilesRes.error) throw profilesRes.error;
 
-  const allMsgs = messagesRes.data ?? [];
+  const allMsgs = (messagesRes.data ?? []).filter((m) => {
+    const peerId = m.sender_id === userId ? m.receiver_id : m.sender_id;
+    return isVisibleAfterInboxDelete(m.created_at, deletions.get(peerId));
+  });
   const peerLatest = new Map<string, MessageRow>();
   const unreadMap = new Map<string, number>();
 
@@ -65,7 +71,9 @@ export async function fetchConversations(userId: string): Promise<ConversationPr
     for (const p of extra ?? []) profileMap.set(p.id, p);
   }
 
-  const items: ConversationPreview[] = Array.from(profileMap.values()).map((peer) => ({
+  const items: ConversationPreview[] = Array.from(profileMap.values())
+    .filter((peer) => peerLatest.has(peer.id) || !deletions.has(peer.id))
+    .map((peer) => ({
     peer,
     lastMessage: peerLatest.get(peer.id) ?? null,
     unreadCount: unreadMap.get(peer.id) ?? 0,
@@ -90,16 +98,47 @@ export async function fetchConversations(userId: string): Promise<ConversationPr
 }
 
 export async function fetchDirectMessages(userId: string, peerId: string): Promise<MessageRow[]> {
-  const { data, error } = await supabase
-    .from("messages")
+  const [{ data, error }, { data: deletion }] = await Promise.all([
+    supabase
+      .from("messages")
     .select("*")
     .or(
       `and(sender_id.eq.${userId},receiver_id.eq.${peerId}),and(sender_id.eq.${peerId},receiver_id.eq.${userId})`,
     )
-    .order("created_at", { ascending: true })
-    .limit(100);
+      .order("created_at", { ascending: true })
+      .limit(100),
+    supabase
+      .from("conversation_deletions")
+      .select("deleted_at")
+      .eq("user_id", userId)
+      .eq("peer_id", peerId)
+      .maybeSingle(),
+  ]);
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []).filter((m) => isVisibleAfterInboxDelete(m.created_at, deletion?.deleted_at));
+}
+
+/** Removes the chat from my inbox only; the other person keeps their copy. */
+export async function deleteConversationFromInbox(userId: string, peerId: string) {
+  const { error } = await supabase
+    .from("conversation_deletions")
+    .upsert(
+      { user_id: userId, peer_id: peerId, deleted_at: new Date().toISOString() },
+      { onConflict: "user_id,peer_id" },
+    );
+  if (error) throw error;
+}
+
+/** Permanently deletes a message I sent (the database only allows the sender). */
+export async function deleteSentMessage(userId: string, messageId: string) {
+  const { data, error } = await supabase
+    .from("messages")
+    .delete()
+    .eq("id", messageId)
+    .eq("sender_id", userId)
+    .select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error("You can only delete messages you sent.");
 }
 
 export async function sendDirectMessage(

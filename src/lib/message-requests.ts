@@ -19,3 +19,8 @@ export function bucketConversation(i: RequestRuleInput): ConversationBucket {
   if (i.decision === "declined") return "hidden";
   return "requests";
 }
+
+/** A chat deleted from my inbox hides only the messages up to the moment I deleted it. */
+export function isVisibleAfterInboxDelete(createdAt: string, deletedAt: string | null | undefined) {
+  return !deletedAt || new Date(createdAt).getTime() > new Date(deletedAt).getTime();
+}

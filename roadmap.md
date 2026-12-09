@@ -14,6 +14,7 @@
 - [ ] Signed-in Profile Settings layout and logout click — test-account access was declined
 
 # Message deletion
-- [ ] Persist inbox-only chat deletion without deleting the other person's copy
-- [ ] Add permanent sender-only message deletion and confirmation controls
-- [ ] Disable inbox card text selection and verify deletion rules and signed-in flow
+- [x] Persist inbox-only chat deletion without deleting the other person's copy
+- [x] Add permanent sender-only message deletion and confirmation controls
+- [x] Disable inbox card text selection; deletion rule test
+- [ ] Signed-in deletion clicks — test-account access was declined

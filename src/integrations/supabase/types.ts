@@ -14,6 +14,43 @@ export type Database = {
   }
   public: {
     Tables: {
+      conversation_deletions: {
+        Row: {
+          deleted_at: string
+          id: string
+          peer_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string
+          id?: string
+          peer_id: string
+          user_id: string
+        }
+        Update: {
+          deleted_at?: string
+          id?: string
+          peer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_deletions_peer_id_fkey"
+            columns: ["peer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_deletions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string

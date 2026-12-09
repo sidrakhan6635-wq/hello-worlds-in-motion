@@ -43,6 +43,13 @@
       "when": 1796807979283,
       "tag": "0005_restrict_post_likes_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796810251308,
+      "tag": "0006_conversation_deletions",
+      "breakpoints": true
     }
   ]
 }
