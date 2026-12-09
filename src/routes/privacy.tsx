@@ -97,6 +97,22 @@ function PrivacyPage() {
         </p>
       </section>
       <section className="space-y-2">
+        <h2 className="font-display text-lg font-bold">Child Safety &amp; Zero-Tolerance Policy (CSAE)</h2>
+        <p>
+          Hello App is strictly for users aged 18 and above. We maintain a zero-tolerance policy
+          against Child Sexual Abuse and Exploitation (CSAE). Any content or account that exploits
+          or endangers children will be removed and may be reported to the relevant authorities.
+        </p>
+        <p>
+          If you see suspicious content, report it using the in-app Report button on the post, or
+          email us at{" "}
+          <a href="mailto:khansafeera678@gmail.com" className="underline">
+            khansafeera678@gmail.com
+          </a>
+          .
+        </p>
+      </section>
+      <section className="space-y-2">
         <h2 className="font-display text-lg font-bold">Your choices and account deletion</h2>
         <p>
           You can edit your profile, change account privacy, block or unblock accounts, and submit
