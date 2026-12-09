@@ -297,28 +297,6 @@ function MessagesPage() {
               </span>
             )}
           </button>
-          {tab === "requests" && (
-            <div className="grid grid-cols-2 gap-2 px-3 pb-3">
-              <Button
-                size="sm"
-                disabled={decideMutation.isPending}
-                onClick={() => decideMutation.mutate({ peerId: peer.id, status: "accepted" })}
-                className="rounded-full bg-hello-gradient text-primary-foreground"
-              >
-                Accept
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={decideMutation.isPending}
-                onClick={() => decideMutation.mutate({ peerId: peer.id, status: "declined" })}
-                className="rounded-full"
-              >
-                Decline
-              </Button>
-            </div>
-          )}
-          </div>
         ))}
       </div>
       <div className="space-y-2">
