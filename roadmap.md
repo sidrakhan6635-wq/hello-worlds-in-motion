@@ -12,3 +12,8 @@
 - [x] Forgot Password email form connected to the recovery page
 - [x] Recovery request payload, success state, return to sign-in, and existing routing/safety tests
 - [ ] Signed-in Profile Settings layout and logout click — test-account access was declined
+
+# Message deletion
+- [ ] Persist inbox-only chat deletion without deleting the other person's copy
+- [ ] Add permanent sender-only message deletion and confirmation controls
+- [ ] Disable inbox card text selection and verify deletion rules and signed-in flow
