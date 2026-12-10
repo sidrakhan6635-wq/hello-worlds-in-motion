@@ -22,6 +22,13 @@
 - [x] Enforce private list access for owners and approved followers in database rules
 - [ ] Signed-in list, follow, and privacy-toggle checks — test-account access was declined
 
+# Profile sharing, watermarking, and native-app interaction
+- [ ] Replace the standalone profile Block button with a profile actions menu and private user reports
+- [ ] Add Web Share/copy-link profile sharing for own and other profiles
+- [ ] Watermark downloaded post images and WhatsApp image shares
+- [ ] Disable text selection outside form fields and screen zoom gestures
+- [ ] Verify menus, sharing, watermark output, and mobile interaction styles
+
 # Message deletion
 
 - [x] Persist inbox-only chat deletion without deleting the other person's copy

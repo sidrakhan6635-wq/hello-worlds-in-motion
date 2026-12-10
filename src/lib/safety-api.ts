@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { reportSchema, validateBlockTarget } from "./safety-rules";
+import { reportSchema, userReportSchema, validateBlockTarget } from "./safety-rules";
 
 export async function reportPost(input: { postId: string; reason: string; details: string }) {
   const data = reportSchema.parse(input);
@@ -16,6 +16,21 @@ export async function reportPost(input: { postId: string; reason: string; detail
   if (error?.code === "23505") throw new Error("You have already reported this post.");
   if (error) throw error;
 }
+export async function reportUser(input: { reportedId: string; reason: string; details: string }) {
+  const data = userReportSchema.parse(input);
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) throw new Error("Sign in to report users.");
+  if (auth.user.id === data.reportedId) throw new Error("You cannot report yourself.");
+  const { error } = await supabase.from("user_reports").insert({
+    reporter_id: auth.user.id,
+    reported_id: data.reportedId,
+    reason: data.reason,
+    details: data.details,
+  });
+  if (error?.code === "23505") throw new Error("You have already reported this user.");
+  if (error) throw error;
+}
+
 export async function fetchBlocks() {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return [];

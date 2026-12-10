@@ -12,6 +12,11 @@ export const reportSchema = z.object({
   reason: z.enum(REPORT_REASONS),
   details: z.string().trim().max(1000),
 });
+export const userReportSchema = z.object({
+  reportedId: z.uuid(),
+  reason: z.enum(REPORT_REASONS),
+  details: z.string().trim().max(1000),
+});
 export const deleteAccountSchema = z.object({ confirmation: z.literal("DELETE") });
 export function validateBlockTarget(viewerId: string, targetId: string) {
   z.uuid().parse(targetId);
