@@ -9,6 +9,7 @@ import {
   toggleFollowUser,
   togglePostLike,
   type FeedPost,
+  type FollowListType,
   type ProfileDetail,
 } from "@/lib/hello-api";
 import { formatCompactCount, getStatusTheme } from "@/lib/sample-assets";
@@ -20,6 +21,7 @@ import { PostCard } from "./PostCard";
 import { BlockUserButton } from "./BlockUserButton";
 import { AccountSafetySettings } from "./AccountSafetySettings";
 import { LegalLinks } from "./LegalLinks";
+import { FollowListDrawer } from "./FollowListDrawer";
 
 interface ProfileViewProps {
   detail: ProfileDetail;
@@ -32,6 +34,7 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
   const [editOpen, setEditOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
   const [commentPost, setCommentPost] = useState<FeedPost | null>(null);
+  const [followList, setFollowList] = useState<FollowListType | null>(null);
 
   const followMutation = useMutation({
     mutationFn: async () => {
@@ -40,6 +43,7 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["profile-connections"] });
       queryClient.invalidateQueries({ queryKey: ["feed-posts"] });
       if (detail.followStatus === "none" && detail.profile.is_private) {
         toast.success("Follow request sent!");
@@ -49,10 +53,12 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
   });
 
   const requestMutation = useMutation({
-    mutationFn: ({ id, approve }: { id: string; approve: boolean }) => respondFollowRequest(id, approve),
+    mutationFn: ({ id, approve }: { id: string; approve: boolean }) =>
+      respondFollowRequest(id, approve),
     onSuccess: (_, vars) => {
       toast.success(vars.approve ? "Follow request approved!" : "Request declined.");
       queryClient.invalidateQueries({ queryKey: ["profile-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["profile-connections"] });
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -133,7 +139,12 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
                       </>
                     )}
                   </Button>
-                  <Button asChild size="sm" variant="outline" className="rounded-full font-display font-semibold">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full font-display font-semibold"
+                  >
                     <Link to="/messages" search={{ to: profile.id }}>
                       <MessageCircle className="h-3.5 w-3.5 mr-1" /> Chat
                     </Link>
@@ -146,7 +157,9 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
           <div className="mt-3">
             {!isOwnProfile && <BlockUserButton targetId={profile.id} name={profile.display_name} />}
             <div className="flex items-center gap-1.5">
-              <h1 className="font-display text-xl font-extrabold text-foreground">{profile.display_name}</h1>
+              <h1 className="font-display text-xl font-extrabold text-foreground">
+                {profile.display_name}
+              </h1>
               {profile.is_private && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-primary">
                   <Lock className="h-3 w-3" /> Private
@@ -154,7 +167,9 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
               )}
             </div>
             <p className="text-sm text-muted-foreground">@{profile.username}</p>
-            {profile.bio && <p className="mt-2 text-sm leading-relaxed text-foreground">{profile.bio}</p>}
+            {profile.bio && (
+              <p className="mt-2 text-sm leading-relaxed text-foreground">{profile.bio}</p>
+            )}
           </div>
 
           <div className="mt-4 grid grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-card py-3 text-center">
@@ -164,18 +179,28 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
               </p>
               <p className="text-xs text-muted-foreground">Posts</p>
             </div>
-            <div>
+            <button
+              type="button"
+              onClick={() => setFollowList("followers")}
+              className="py-1 transition-colors hover:bg-brand-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="View followers"
+            >
               <p className="font-display text-base font-extrabold text-foreground">
                 {formatCompactCount(detail.followersCount)}
               </p>
               <p className="text-xs text-muted-foreground">Followers</p>
-            </div>
-            <div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFollowList("following")}
+              className="py-1 transition-colors hover:bg-brand-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="View following"
+            >
               <p className="font-display text-base font-extrabold text-foreground">
                 {formatCompactCount(detail.followingCount)}
               </p>
               <p className="text-xs text-muted-foreground">Following</p>
-            </div>
+            </button>
           </div>
         </div>
       </div>
@@ -186,8 +211,15 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
             Follow Requests ({detail.pendingRequests.length})
           </h2>
           {detail.pendingRequests.map((req) => (
-            <div key={req.id} className="flex items-center justify-between gap-2 bg-card rounded-xl p-2.5">
-              <Link to="/u/$username" params={{ username: req.follower.username }} className="flex items-center gap-2 min-w-0">
+            <div
+              key={req.id}
+              className="flex items-center justify-between gap-2 bg-card rounded-xl p-2.5"
+            >
+              <Link
+                to="/u/$username"
+                params={{ username: req.follower.username }}
+                className="flex items-center gap-2 min-w-0"
+              >
                 <MediaImage
                   src={req.follower.avatar_url}
                   alt={req.follower.display_name}
@@ -235,7 +267,9 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-primary">
               <Lock className="h-6 w-6" />
             </div>
-            <h3 className="font-display text-base font-bold text-foreground">This Account is Private</h3>
+            <h3 className="font-display text-base font-bold text-foreground">
+              This Account is Private
+            </h3>
             <p className="text-xs text-muted-foreground">
               Follow @{profile.username} to request access to their photos and shayari.
             </p>
@@ -294,6 +328,12 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
         <EditProfileDrawer profile={profile} open={editOpen} onOpenChange={setEditOpen} />
       )}
       {isOwnProfile ? <AccountSafetySettings /> : <LegalLinks />}
+      <FollowListDrawer
+        profile={profile}
+        canView={detail.canViewPosts}
+        listType={followList}
+        onClose={() => setFollowList(null)}
+      />
       <CommentDrawer post={commentPost} onClose={() => setCommentPost(null)} />
     </div>
   );

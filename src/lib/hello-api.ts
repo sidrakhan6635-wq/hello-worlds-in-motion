@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { FeedTab, PostCategory } from "./sample-assets";
+import { canViewProfileContent, type FollowStatus } from "./profile-privacy";
 
 export type ProfileRow = Tables<"profiles">;
 export type PostRow = Tables<"posts">;
@@ -29,7 +30,7 @@ export interface ProfileDetail {
   profile: ProfileRow;
   followersCount: number;
   followingCount: number;
-  followStatus: "none" | "pending" | "accepted";
+  followStatus: FollowStatus;
   canViewPosts: boolean;
   posts: FeedPost[];
   pendingRequests: FollowRequestItem[];
@@ -77,7 +78,11 @@ export async function enrichPosts(rows: PostRow[], viewerId?: string | null): Pr
 }
 
 export async function fetchFeedPosts(tab: FeedTab, viewerId?: string | null): Promise<FeedPost[]> {
-  let query = supabase.from("posts").select("*").order("created_at", { ascending: false }).limit(40);
+  let query = supabase
+    .from("posts")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(40);
   if (tab !== "For You") {
     query = query.eq("category", tab);
   }
@@ -95,7 +100,9 @@ export async function togglePostLike(postId: string, userId: string, currentlyLi
       .eq("user_id", userId);
     if (error) throw error;
   } else {
-    const { error } = await supabase.from("post_likes").insert({ post_id: postId, user_id: userId });
+    const { error } = await supabase
+      .from("post_likes")
+      .insert({ post_id: postId, user_id: userId });
     if (error && error.code !== "23505") throw error;
   }
 }
@@ -204,7 +211,7 @@ export async function fetchProfileDetail(
         ? "pending"
         : "none";
 
-  const canViewPosts = !profile.is_private || isOwn || followStatus === "accepted";
+  const canViewPosts = canViewProfileContent(profile.is_private, isOwn, followStatus);
   const posts = canViewPosts ? await enrichPosts(postsRes.data ?? [], viewerId) : [];
 
   let pendingRequests: FollowRequestItem[] = [];
@@ -232,10 +239,70 @@ export async function fetchProfileDetail(
   };
 }
 
+export type FollowListType = "followers" | "following";
+
+export interface FollowListItem {
+  profile: ProfileRow;
+  followStatus: FollowStatus;
+}
+
+export async function fetchProfileFollowList(
+  profileId: string,
+  listType: FollowListType,
+  viewerId?: string | null,
+): Promise<FollowListItem[]> {
+  const isFollowers = listType === "followers";
+  const { data: rows, error } = await supabase
+    .from("follows")
+    .select("follower_id, following_id")
+    .eq(isFollowers ? "following_id" : "follower_id", profileId)
+    .eq("status", "accepted")
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const profileIds = (rows ?? []).map((row) => (isFollowers ? row.follower_id : row.following_id));
+  if (profileIds.length === 0) return [];
+
+  const { data: profiles, error: profilesError } = await supabase
+    .from("profiles")
+    .select("*")
+    .in("id", profileIds);
+  if (profilesError) throw profilesError;
+
+  let viewerRelations: { following_id: string; status: string }[] = [];
+  if (viewerId) {
+    const { data, error: relationsError } = await supabase
+      .from("follows")
+      .select("following_id, status")
+      .eq("follower_id", viewerId)
+      .in("following_id", profileIds);
+    if (relationsError) throw relationsError;
+    viewerRelations = data ?? [];
+  }
+
+  const profileMap = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+  const statusMap = new Map(
+    viewerRelations.map((relation) => [relation.following_id, relation.status]),
+  );
+
+  return profileIds
+    .map((id) => {
+      const profile = profileMap.get(id);
+      if (!profile) return null;
+      const status = statusMap.get(id);
+      return {
+        profile,
+        followStatus: status === "accepted" || status === "pending" ? status : "none",
+      };
+    })
+    .filter((item): item is FollowListItem => item !== null);
+}
+
 export async function toggleFollowUser(
   followerId: string,
   targetId: string,
-  currentStatus: "none" | "pending" | "accepted",
+  currentStatus: FollowStatus,
 ) {
   if (currentStatus === "none") {
     const { error } = await supabase
@@ -292,7 +359,11 @@ export async function searchExplore(queryText: string, viewerId?: string | null)
           .select("*")
           .or(`display_name.ilike.%${q}%,username.ilike.%${q}%,bio.ilike.%${q}%`)
           .limit(20)
-      : supabase.from("profiles").select("*").order("followers_base_count", { ascending: false }).limit(12),
+      : supabase
+          .from("profiles")
+          .select("*")
+          .order("followers_base_count", { ascending: false })
+          .limit(12),
     q
       ? supabase
           .from("posts")
@@ -300,7 +371,11 @@ export async function searchExplore(queryText: string, viewerId?: string | null)
           .or(`content.ilike.%${q}%,category.ilike.%${q}%`)
           .order("likes_base_count", { ascending: false })
           .limit(20)
-      : supabase.from("posts").select("*").order("likes_base_count", { ascending: false }).limit(12),
+      : supabase
+          .from("posts")
+          .select("*")
+          .order("likes_base_count", { ascending: false })
+          .limit(12),
   ]);
 
   if (profilesRes.error) throw profilesRes.error;
