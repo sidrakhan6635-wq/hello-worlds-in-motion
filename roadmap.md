@@ -35,3 +35,8 @@
 - [x] Add permanent sender-only message deletion and confirmation controls
 - [x] Disable inbox card text selection; deletion rule test
 - [ ] Signed-in deletion clicks — test-account access was declined
+
+# Zoom-settings-only update
+
+- [x] Set fixed-scale viewport, retain panning, disable overscroll, and keep form fields at least 16px
+- [x] Test mobile zoom gestures, typing, scrolling, and existing routing without changing other features

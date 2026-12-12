@@ -163,13 +163,24 @@
     border-color: var(--color-border);
   }
 
+  html,
+  body {
+    touch-action: pan-x pan-y;
+    overscroll-behavior: none;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
   }
+}
+
+/* Prevent mobile focus zoom, including fields with small-text utility classes. */
+input,
+textarea {
+  font-size: max(16px, 1rem) !important;
 }
 
 @utility font-display {
