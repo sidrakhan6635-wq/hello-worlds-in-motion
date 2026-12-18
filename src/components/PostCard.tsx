@@ -6,7 +6,11 @@ import { toast } from "sonner";
 import type { FeedPost } from "@/lib/hello-api";
 import { formatCompactCount, getStatusTheme } from "@/lib/sample-assets";
 import { useMediaUrl } from "@/lib/storage";
-import { downloadPostMedia } from "@/lib/download-post";
+import {
+  createWatermarkedPostImage,
+  downloadImageBlob,
+  downloadPostMedia,
+} from "@/lib/download-post";
 import { MediaImage } from "./MediaImage";
 import { ReportPostButton } from "./ReportPostButton";
 import { BlockUserButton } from "./BlockUserButton";
@@ -19,6 +23,7 @@ interface PostCardProps {
 
 export function PostCard({ post, onLike, onOpenComments }: PostCardProps) {
   const [downloading, setDownloading] = useState(false);
+  const [sharingWhatsApp, setSharingWhatsApp] = useState(false);
   const resolvedPostImage = useMediaUrl(post.image_url);
   const statusTheme = getStatusTheme(post.bg_style);
 
@@ -41,9 +46,53 @@ export function PostCard({ post, onLike, onOpenComments }: PostCardProps) {
     }
   };
 
-  const handleWhatsAppShare = () => {
-    const shareText = `${post.content ? `${post.content}\n\n` : ""}— Shared from Hello App (${window.location.origin}/u/${post.author.username})`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+  const handleWhatsAppShare = async () => {
+    setSharingWhatsApp(true);
+    const shareLink = `${window.location.origin}/u/${post.author.username}`;
+    const shareText = `${post.content ? `${post.content}\n\n` : ""}Shared via Hello App\n${shareLink}`;
+    const filename = `${resolvedPostImage ? "hello-app" : "hello-status"}-${post.id.slice(0, 8)}.png`;
+    const probeFile = new File([""], filename, { type: "image/png" });
+    const supportsNativeImageShare =
+      typeof navigator.share === "function" &&
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [probeFile] });
+    const fallbackWindow = supportsNativeImageShare ? null : window.open("about:blank", "_blank");
+
+    try {
+      const blob = await createWatermarkedPostImage({
+        postId: post.id,
+        postType: post.post_type,
+        content: post.content,
+        resolvedImageUrl: resolvedPostImage,
+        bgStyle: post.bg_style,
+        authorName: post.author.display_name,
+      });
+      const file = new File([blob], filename, { type: "image/png" });
+
+      if (supportsNativeImageShare) {
+        await navigator.share({ title: "Hello App", text: shareText, files: [file] });
+        toast.success("Watermarked image shared!");
+        return;
+      }
+
+      downloadImageBlob(blob, filename);
+      const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+      if (fallbackWindow) {
+        fallbackWindow.opener = null;
+        fallbackWindow.location.href = whatsappUrl;
+      } else {
+        window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      }
+      toast.success(
+        "Watermarked image saved. Attach it in WhatsApp to share it with the app link.",
+      );
+    } catch (error) {
+      fallbackWindow?.close();
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      toast.error("Could not prepare this post for WhatsApp.");
+    } finally {
+      setSharingWhatsApp(false);
+    }
   };
 
   const handleNativeShare = async () => {
@@ -81,11 +130,15 @@ export function PostCard({ post, onLike, onOpenComments }: PostCardProps) {
                 {post.author.display_name}
               </span>
               {post.author.is_private && (
-                <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-label="Private account" />
+                <Lock
+                  className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                  aria-label="Private account"
+                />
               )}
             </div>
             <p className="text-xs text-muted-foreground truncate">
-              @{post.author.username} · {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
+              @{post.author.username} ·{" "}
+              {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
             </p>
           </div>
         </Link>
@@ -158,8 +211,9 @@ export function PostCard({ post, onLike, onOpenComments }: PostCardProps) {
 
         <button
           type="button"
+          disabled={sharingWhatsApp}
           onClick={handleWhatsAppShare}
-          className="flex items-center gap-1.5 rounded-full bg-whatsapp px-3 py-1.5 text-xs font-bold text-whatsapp-foreground transition-transform active:scale-95"
+          className="flex items-center gap-1.5 rounded-full bg-whatsapp px-3 py-1.5 text-xs font-bold text-whatsapp-foreground transition-transform active:scale-95 disabled:opacity-50"
           aria-label="Share on WhatsApp"
         >
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">

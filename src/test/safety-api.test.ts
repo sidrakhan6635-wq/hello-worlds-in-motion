@@ -3,7 +3,7 @@ const mocks = vi.hoisted(() => ({ getUser: vi.fn(), insert: vi.fn(), from: vi.fn
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { getUser: mocks.getUser }, from: mocks.from },
 }));
-import { reportPost, setUserBlocked } from "@/lib/safety-api";
+import { reportPost, reportUser, setUserBlocked } from "@/lib/safety-api";
 const viewer = "11111111-1111-4111-8111-111111111111";
 const target = "22222222-2222-4222-8222-222222222222";
 beforeEach(() => {
@@ -29,6 +29,22 @@ describe("Persisted safety actions", () => {
       reason: "Harassment",
       details: "Unwanted contact",
     });
+  });
+  it("stores a user report under the verified reporter's identity", async () => {
+    await reportUser({ reportedId: target, reason: "Spam", details: "Repeated spam" });
+    expect(mocks.from).toHaveBeenCalledWith("user_reports");
+    expect(mocks.insert).toHaveBeenCalledWith({
+      reporter_id: viewer,
+      reported_id: target,
+      reason: "Spam",
+      details: "Repeated spam",
+    });
+  });
+  it("does not write a self-report", async () => {
+    await expect(reportUser({ reportedId: viewer, reason: "Spam", details: "" })).rejects.toThrow(
+      "You cannot report yourself.",
+    );
+    expect(mocks.insert).not.toHaveBeenCalled();
   });
   it("persists a block under the signed-in blocker and chosen target", async () => {
     await setUserBlocked(target, true);

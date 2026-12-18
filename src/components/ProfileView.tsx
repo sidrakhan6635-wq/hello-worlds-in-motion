@@ -1,9 +1,28 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Lock, MessageCircle, Pencil, UserCheck, UserPlus, X } from "lucide-react";
+import {
+  Ban,
+  Check,
+  Flag,
+  Lock,
+  MessageCircle,
+  MoreVertical,
+  Pencil,
+  Share2,
+  UserCheck,
+  UserMinus,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   respondFollowRequest,
   toggleFollowUser,
@@ -18,10 +37,12 @@ import { MediaImage } from "./MediaImage";
 import { EditProfileDrawer } from "./EditProfileDrawer";
 import { CommentDrawer } from "./CommentDrawer";
 import { PostCard } from "./PostCard";
-import { BlockUserButton } from "./BlockUserButton";
+import { BlockUserDialog } from "./BlockUserButton";
+import { ReportUserDialog } from "./ReportUserButton";
 import { AccountSafetySettings } from "./AccountSafetySettings";
 import { LegalLinks } from "./LegalLinks";
 import { FollowListDrawer } from "./FollowListDrawer";
+import { shareProfileLink } from "@/lib/share-profile";
 
 interface ProfileViewProps {
   detail: ProfileDetail;
@@ -35,6 +56,9 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
   const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
   const [commentPost, setCommentPost] = useState<FeedPost | null>(null);
   const [followList, setFollowList] = useState<FollowListType | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [sharingProfile, setSharingProfile] = useState(false);
 
   const followMutation = useMutation({
     mutationFn: async () => {
@@ -77,6 +101,35 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
 
   const { profile } = detail;
 
+  const handleShareProfile = async () => {
+    setSharingProfile(true);
+    try {
+      const result = await shareProfileLink(profile);
+      if (result === "shared") toast.success("Profile shared!");
+      if (result === "copied") toast.success("Profile link copied!");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not share this profile.");
+    } finally {
+      setSharingProfile(false);
+    }
+  };
+
+  const openReportDialog = () => {
+    if (!user) {
+      toast.error("Sign in to report users.");
+      return;
+    }
+    setReportOpen(true);
+  };
+
+  const openBlockDialog = () => {
+    if (!user) {
+      toast.error("Sign in to block users.");
+      return;
+    }
+    setBlockOpen(true);
+  };
+
   return (
     <div className="pb-6">
       <div className="relative">
@@ -101,7 +154,7 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
               className="h-24 w-24 rounded-full object-cover ring-4 ring-background bg-card shrink-0"
             />
 
-            <div className="flex items-center gap-2 pb-1">
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 pb-1">
               {isOwnProfile ? (
                 <>
                   <Button
@@ -109,9 +162,20 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
                     size="sm"
                     variant="outline"
                     onClick={() => setEditOpen(true)}
-                    className="rounded-full font-display font-semibold"
+                    className="shrink-0 rounded-full px-2.5 font-display font-semibold"
                   >
-                    <Pencil className="h-3.5 w-3.5 mr-1" /> Edit Profile
+                    <Pencil className="h-3.5 w-3.5" /> Edit Profile
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={sharingProfile}
+                    onClick={handleShareProfile}
+                    className="shrink-0 rounded-full px-2.5 font-display font-semibold"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    {sharingProfile ? "Sharing..." : "Share Profile"}
                   </Button>
                 </>
               ) : (
@@ -143,19 +207,56 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
                     asChild
                     size="sm"
                     variant="outline"
-                    className="rounded-full font-display font-semibold"
+                    className="shrink-0 rounded-full px-2.5 font-display font-semibold"
                   >
                     <Link to="/messages" search={{ to: profile.id }}>
-                      <MessageCircle className="h-3.5 w-3.5 mr-1" /> Chat
+                      <MessageCircle className="h-3.5 w-3.5" /> Chat
                     </Link>
                   </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-8 shrink-0 rounded-full"
+                        aria-label="Profile actions"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      {detail.followStatus === "accepted" && (
+                        <DropdownMenuItem
+                          disabled={followMutation.isPending}
+                          onSelect={() => followMutation.mutate()}
+                        >
+                          <UserMinus /> Unfollow
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem
+                        disabled={sharingProfile}
+                        onSelect={() => void handleShareProfile()}
+                      >
+                        <Share2 /> Share Profile
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={openReportDialog}>
+                        <Flag /> Report User
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                        onSelect={openBlockDialog}
+                      >
+                        <Ban /> Block User
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </>
               )}
             </div>
           </div>
 
           <div className="mt-3">
-            {!isOwnProfile && <BlockUserButton targetId={profile.id} name={profile.display_name} />}
             <div className="flex items-center gap-1.5">
               <h1 className="font-display text-xl font-extrabold text-foreground">
                 {profile.display_name}
@@ -334,6 +435,22 @@ export function ProfileView({ detail, isOwnProfile }: ProfileViewProps) {
         listType={followList}
         onClose={() => setFollowList(null)}
       />
+      {!isOwnProfile && (
+        <>
+          <ReportUserDialog
+            targetId={profile.id}
+            name={profile.display_name}
+            open={reportOpen}
+            onOpenChange={setReportOpen}
+          />
+          <BlockUserDialog
+            targetId={profile.id}
+            name={profile.display_name}
+            open={blockOpen}
+            onOpenChange={setBlockOpen}
+          />
+        </>
+      )}
       <CommentDrawer post={commentPost} onClose={() => setCommentPost(null)} />
     </div>
   );

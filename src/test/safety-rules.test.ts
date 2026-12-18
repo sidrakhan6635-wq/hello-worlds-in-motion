@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { deleteAccountSchema, reportSchema, validateBlockTarget } from "@/lib/safety-rules";
+import {
+  deleteAccountSchema,
+  reportSchema,
+  userReportSchema,
+  validateBlockTarget,
+} from "@/lib/safety-rules";
 const userId = "11111111-1111-4111-8111-111111111111";
 const otherId = "22222222-2222-4222-8222-222222222222";
 describe("Safety rules", () => {
@@ -22,6 +27,14 @@ describe("Safety rules", () => {
     );
     expect(
       reportSchema.safeParse({ postId: "not-a-post", reason: "Spam", details: "" }).success,
+    ).toBe(false);
+  });
+  it("accepts valid user reports and rejects invalid targets", () => {
+    expect(
+      userReportSchema.safeParse({ reportedId: otherId, reason: "Spam", details: "" }).success,
+    ).toBe(true);
+    expect(
+      userReportSchema.safeParse({ reportedId: "not-a-user", reason: "Spam", details: "" }).success,
     ).toBe(false);
   });
   it("limits report details to 1000 characters", () => {
